@@ -19,10 +19,6 @@
 ---@field highlights HighlightConfig
 
 local M = {}
--- At the top of your file, after the M declaration
-local function log(msg)
-	vim.notify(msg) -- Changed to INFO to ensure visibility
-end
 
 local ICON_TYPES = {
 	file = {
@@ -34,34 +30,6 @@ local ICON_TYPES = {
 		highlight = "HanzelFolderIcon",
 		text_highlight = "HanzelDirectory",
 		config_key = "dir",
-	},
-}
-
-local PROVIDERS = {
-	mini = {
-		module = "mini.icons",
-		get = function(icon_type, name)
-			local mini = require("mini.icons")
-			if icon_type == "directory" then
-				-- Note the capital 'D' in "Directory"
-				return mini.get("Directory", "default")
-			end
-			-- Note the capital 'F' in "File"
-			return mini.get("File", name)
-		end,
-	},
-	devicons = {
-		module = "nvim-web-devicons",
-		get = function(icon_type, name)
-			local devicons = require("nvim-web-devicons")
-			if not devicons.get_icon then
-				return nil
-			end
-			if icon_type == "directory" then
-				return ""
-			end
-			return devicons.get_icon(name)
-		end,
 	},
 }
 
@@ -89,27 +57,27 @@ local DEFAULT_CONFIG = {
     },
 }
 
-local icon_provider = nil
-
 local function get_icon(name, icon_type)
 	if type(M.config.icons) == "boolean" and not M.config.icons then
-		log("Icons disabled globally")
 		return ""
 	end
 	if type(M.config.icons) == "table" and not M.config.icons[ICON_TYPES[icon_type].config_key] then
-		log("Icons disabled for " .. icon_type)
-		return ""
-	end
-	if not icon_provider then
-		log("No icon provider available")
 		return ""
 	end
 
-	local icon = PROVIDERS[icon_provider].get(icon_type, name)
-	log(string.format("Got icon for %s (%s): %s", name, icon_type, tostring(icon)))
+	local ok, mini = pcall(require, "mini.icons")
+	if not ok then
+		return ""
+	end
+
+	local icon
+	if icon_type == "directory" then
+		icon = mini.get("Directory", "default")
+	else
+		icon = mini.get("File", name)
+	end
 
 	if not icon then
-		log(string.format("Failed to get icon for %s (%s)", name, icon_type))
 		return ""
 	end
 
@@ -131,42 +99,10 @@ local function setup_highlights()
 end
 
 local function init_icons()
-	log("Starting icon initialization")
-	icon_provider = nil
-
-	-- Try mini.icons first if it's available
 	local ok, mini = pcall(require, "mini.icons")
-	if ok and mini.get then
-		log("Testing mini.icons")
-		-- Test with proper category names
-		local file_ok, file_icon = pcall(mini.get, "File", "test.lua")
-		local dir_ok, dir_icon = pcall(mini.get, "Directory", "default")
-
-		if file_ok and dir_ok and file_icon and dir_icon then
-			icon_provider = "mini"
-			log("Selected provider: mini.icons")
-			log(string.format("Icons - File: %s, Dir: %s", tostring(file_icon), tostring(dir_icon)))
-			return
-		else
-			log("mini.icons failed icon tests")
-		end
+	if ok and mini.init then
+		pcall(mini.init)
 	end
-
-	-- Fallback to devicons
-	local ok, devicons = pcall(require, "nvim-web-devicons")
-	if ok and devicons.get_icon then
-		log("Testing devicons")
-		local file_icon = devicons.get_icon("test.lua")
-		-- devicons doesn't support directory icons, but we can use a hardcoded one
-		if file_icon then
-			icon_provider = "devicons"
-			log("Selected provider: devicons")
-			log(string.format("Icons - File: %s, Dir: ", tostring(file_icon)))
-			return
-		end
-	end
-
-	log("No suitable icon provider found")
 end
 
 local cache = {
@@ -331,34 +267,19 @@ function M.setup(opts)
 
 	M.config = config
 
+	init_icons()
 	setup_highlights()
 
-	-- Initialize icons with retry mechanism
-	local function try_init_icons(retries)
-		init_icons()
-		if not icon_provider and retries > 0 then
-			vim.defer_fn(function()
-				try_init_icons(retries - 1)
-			end, 100) -- Increased delay
-		elseif icon_provider then
-			-- Set up autocommand only after icons are ready
-			vim.api.nvim_create_autocmd({ "BufWinEnter", "FileType" }, {
-				callback = function()
-					local filetype = vim.bo.filetype
-					if vim.tbl_contains(M.config.disabled_filetypes, filetype) then
-						vim.opt_local.winbar = nil
-					else
-						vim.opt_local.winbar = "%{%v:lua.require'hanzel'.refresh()%}"
-					end
-				end,
-			})
-			vim.cmd("redrawstatus!")
-		else
-			vim.notify("Failed to initialize icons after all retries", vim.log.levels.WARN)
-		end
-	end
-
-	try_init_icons(3)
+	vim.api.nvim_create_autocmd({ "BufWinEnter", "FileType" }, {
+		callback = function()
+			local filetype = vim.bo.filetype
+			if vim.tbl_contains(M.config.disabled_filetypes, filetype) then
+				vim.opt_local.winbar = nil
+			else
+				vim.opt_local.winbar = "%{%v:lua.require'hanzel'.refresh()%}"
+			end
+		end,
+	})
 end
 
 return M
