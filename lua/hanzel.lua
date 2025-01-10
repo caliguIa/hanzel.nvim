@@ -29,7 +29,7 @@ local ICON_TYPES = {
 	directory = {
 		highlight = "HanzelFolderIcon",
 		text_highlight = "HanzelDirectory",
-		config_key = "dir",
+		config_key = "directory",
 	},
 }
 
@@ -72,9 +72,9 @@ local function get_icon(name, icon_type)
 
 	local icon
 	if icon_type == "directory" then
-		icon = mini.get("Directory", "default")
+		icon = mini.get("directory", "default")
 	else
-		icon = mini.get("File", name)
+		icon = mini.get("file", name)
 	end
 
 	if not icon then
