@@ -1,5 +1,16 @@
 local M = {}
 
+M.groups = {
+	file = {
+		icon = "HanzelFileIcon",
+		text = "HanzelFile",
+	},
+	directory = {
+		icon = "HanzelFolderIcon",
+		text = "HanzelDirectory",
+	},
+}
+
 ---@param name string
 ---@param definition string|vim.api.keyset.highlight
 local function set_hl(name, definition)
@@ -10,18 +21,10 @@ local function set_hl(name, definition)
 	end
 end
 
----@param config HanzelConfig
-function M.setup(config)
-	for group, definition in pairs(config.appearance.highlights) do
+function M.setup()
+	for group, definition in pairs(Config.appearance.highlights) do
 		set_hl(group, definition)
 	end
-end
-
----@param text string
----@param highlight string
----@return string
-function M.wrap_text(text, highlight)
-	return string.format("%%#%s#%s", highlight, text)
 end
 
 return M

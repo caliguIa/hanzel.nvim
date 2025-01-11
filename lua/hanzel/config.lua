@@ -23,45 +23,32 @@ local M = {}
 ---@field behavior BehaviorConfig
 ---@field icons IconsConfig
 
+--stylua: ignore
 local DEFAULT_HIGHLIGHTS = {
-	HanzelFile = "Normal",
-	HanzelDirectory = "Directory",
-	HanzelFileIcon = "Special",
-	HanzelFolderIcon = "Special",
-	HanzelSeparator = "Comment",
+	HanzelFile = "Normal", HanzelDirectory = "Directory", HanzelFileIcon = "Special",
+	HanzelFolderIcon = "Special", HanzelSeparator = "Comment",
 }
 
+--stylua: ignore
 local DEFAULT_DISABLED_FILETYPES = {
-	"help",
-	"ministarter",
-	"lazy",
-	"mason",
-	"oil",
-	"alpha",
-	"dashboard",
-	"neo-tree",
-	"nvim-tree",
-	"nerdtree",
-	"telescope",
-	"qf",
-	"trouble",
-	"prompt",
-	"NeogitStatus",
+	"help", "prompt", "quickfix", "qf", "terminal", "aerial", "alpha", "dashboard",
+	"fugitive", "gitcommit", "lazy", "mason", "ministarter", "minifiles", "neo-tree",
+	"neogitstatus", "nerdtree", "nvim-tree", "oil", "oil_preview", "packer", "startify",
+	"telescope", "toggleterm", "trouble", "checkhealth", "git", "gitrebase", "help",
+	"log", "markdown", "txt", "vim", "nofile",
 }
 
+---@class HanzelConfig
 local DEFAULT_CONFIG = {
 	appearance = {
 		style = "relative",
 		separator = " > ",
 		highlights = DEFAULT_HIGHLIGHTS,
 	},
+  --stylua: ignore
 	behavior = {
-		format_dirname = function(name)
-			return name
-		end,
-		format_filename = function(name)
-			return name
-		end,
+		format_dirname = function(name) return name end,
+		format_filename = function(name) return name end,
 		disabled_filetypes = DEFAULT_DISABLED_FILETYPES,
 	},
 	icons = {

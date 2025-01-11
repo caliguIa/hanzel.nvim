@@ -2,7 +2,6 @@ local M = {}
 
 ---@class BufferState
 ---@field content string
----@field modified_time number
 ---@field filetype string
 
 ---@type table<number, BufferState>
@@ -14,7 +13,6 @@ function M.get_or_create(bufnr)
 	if not buffer_cache[bufnr] then
 		buffer_cache[bufnr] = {
 			content = "",
-			modified_time = 0,
 			filetype = "",
 		}
 	end
@@ -23,19 +21,16 @@ function M.get_or_create(bufnr)
 end
 
 ---@param bufnr number
----@param config HanzelConfig
 ---@return boolean
-function M.should_refresh(bufnr, config)
+function M.should_refresh(bufnr)
 	local state = M.get_or_create(bufnr)
 	local current_ft = vim.bo[bufnr].filetype
 
-	if vim.tbl_contains(config.behavior.disabled_filetypes, current_ft) then
+	if vim.tbl_contains(Config.behavior.disabled_filetypes, current_ft) then
 		return false
 	end
 
-	local modified_time = vim.fn.getftime(vim.api.nvim_buf_get_name(bufnr))
-
-	return state.modified_time ~= modified_time or state.filetype ~= current_ft
+	return state.filetype ~= current_ft
 end
 
 ---@param bufnr number
@@ -43,20 +38,11 @@ end
 function M.update(bufnr, content)
 	local state = M.get_or_create(bufnr)
 	state.content = content
-	state.modified_time = vim.fn.getftime(vim.api.nvim_buf_get_name(bufnr))
 	state.filetype = vim.bo[bufnr].filetype
 end
 
-local function setup_autocmds()
-	local group = vim.api.nvim_create_augroup("HanzelCache", { clear = true })
-	vim.api.nvim_create_autocmd("BufDelete", {
-		group = group,
-		callback = function(args)
-			buffer_cache[args.buf] = nil
-		end,
-	})
+function M.cleanup(bufnr)
+	buffer_cache[bufnr] = nil
 end
-
-setup_autocmds()
 
 return M

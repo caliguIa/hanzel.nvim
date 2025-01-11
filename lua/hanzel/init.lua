@@ -1,17 +1,17 @@
-local Config = require("hanzel.config")
 local Highlights = require("hanzel.highlights")
 local Winbar = require("hanzel.winbar")
+local parse_config = require("hanzel.config").process
 
 local M = {}
 
 ---@type HanzelConfig
-M.config = nil
+_G.Config = nil
 
 ---@param opts? HanzelConfig
 function M.setup(opts)
-	M.config = Config.process(opts)
-	Highlights.setup(M.config)
-	Winbar.setup(M.config)
+	_G.Config = parse_config(opts)
+	Highlights.setup()
+	Winbar.setup()
 end
 
 ---@param bufnr? number

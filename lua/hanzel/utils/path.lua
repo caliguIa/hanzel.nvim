@@ -41,21 +41,20 @@ function M.parse(filepath)
 end
 
 ---@param bufnr number
----@param config HanzelConfig
 ---@return boolean
-function M.is_valid_buffer(bufnr, config)
+function M.is_valid_buffer(bufnr)
 	local filetype = vim.bo[bufnr].filetype
-	if vim.tbl_contains(config.behavior.disabled_filetypes, filetype) then
+	if vim.tbl_contains(Config.behavior.disabled_filetypes, filetype) then
 		return false
 	end
 
 	local buftype = vim.bo[bufnr].buftype
-	if buftype ~= "" then
+	if vim.tbl_contains(Config.behavior.disabled_filetypes, buftype) or buftype ~= "" then
 		return false
 	end
 
 	local name = vim.api.nvim_buf_get_name(bufnr)
-	if name == "" then
+	if name == "" or not vim.fn.filereadable(name) then
 		return false
 	end
 
