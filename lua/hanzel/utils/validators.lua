@@ -1,8 +1,12 @@
+local M = {}
+
 ---@class ValidationResult
 ---@field is_valid boolean
 ---@field warning string?
 
-local M = {}
+---@class ParsedConfig
+---@field data table
+---@field errors string[]
 
 local validators = {}
 
@@ -66,72 +70,12 @@ function validators.func(value, expected_return_type, test_input)
 	return { is_valid = true }
 end
 
+---@param path string
 ---@param value any
----@param valid_keys? string[]
----@param required_keys? string[]
----@return ValidationResult
-function validators.table(value, valid_keys, required_keys)
-	if type(value) ~= "table" then
-		return {
-			is_valid = false,
-			warning = string.format("Expected table, got %s", type(value)),
-		}
-	end
-
-	if valid_keys then
-		for key, _ in pairs(value) do
-			if not vim.tbl_contains(valid_keys, key) then
-				return {
-					is_valid = false,
-					warning = string.format("Invalid key '%s' in table", key),
-				}
-			end
-		end
-	end
-
-	if required_keys then
-		for _, key in ipairs(required_keys) do
-			if value[key] == nil then
-				return {
-					is_valid = false,
-					warning = string.format("Missing required key '%s' in table", key),
-				}
-			end
-		end
-	end
-
-	return { is_valid = true }
-end
-
----@param provided_fields table
----@param valid_keys table
----@return string|nil, Config
-local function parse_unknown_fields(provided_fields, valid_keys)
-	local provided_keys = vim.tbl_keys(provided_fields)
-	local parsed_data = {}
-	local error = nil
-
-	local parsed_keys = vim.tbl_filter(function(key)
-		return vim.tbl_contains(valid_keys, key)
-	end, provided_keys)
-
-	for _, key in ipairs(parsed_keys) do
-		parsed_data[key] = provided_fields[key]
-	end
-
-	if #parsed_keys < #provided_keys then
-		error = "Unknown configuration options will be ignored"
-	end
-
-	return error, parsed_data
-end
-
----@param key string
----@param value any
----@param field_validators table
+---@param validation table<string, table>
 ---@return boolean, string?
-local function validate_field(key, value, field_validators)
-	local validator_info = field_validators[key]
+local function validate_field(path, value, validation)
+	local validator_info = validation[path]
 	if not validator_info then
 		return true
 	end
@@ -139,38 +83,40 @@ local function validate_field(key, value, field_validators)
 	local validator_fn = validators[validator_info.validator]
 	local result = validator_fn(value, unpack(validator_info.args))
 	if not result.is_valid then
-		return false, string.format("Invalid %s: %s. Using default value", key, result.warning)
+		return false, string.format("Invalid %s: %s. Using default value", path, result.warning)
 	end
 
 	return true
 end
 
----@param user_fields Config
----@param valid_fields Config
----@param field_validators table
-function M.parse(user_fields, valid_fields, field_validators)
-	local parsed_data = valid_fields
+---@param user_config table
+---@param default_config table
+---@param validation table<string, table>
+---@return ParsedConfig
+function M.parse_nested(user_config, default_config, validation)
+	local result = vim.deepcopy(default_config)
 	local errors = {}
 
-	local unknown_field_error, filtered_user_fields = parse_unknown_fields(user_fields, vim.tbl_keys(valid_fields))
+	local function merge(user, default, current_path)
+		for k, v in pairs(user) do
+			local path = current_path and (current_path .. "." .. k) or k
 
-	if unknown_field_error then
-		table.insert(errors, unknown_field_error)
-	end
-
-	for key, _ in pairs(valid_fields) do
-		local user_value = filtered_user_fields[key]
-		if user_value ~= nil then
-			local is_valid, error = validate_field(key, user_value, field_validators)
-			if is_valid then
-				parsed_data[key] = user_value
+			if type(v) == "table" and type(default[k]) == "table" then
+				merge(v, default[k], path)
 			else
-				table.insert(errors, error)
+				local is_valid, error = validate_field(path, v, validation)
+				if is_valid then
+					default[k] = v
+				else
+					table.insert(errors, error)
+				end
 			end
 		end
 	end
 
-	return { errors = errors, data = parsed_data }
+	merge(user_config, result, "")
+
+	return { data = result, errors = errors }
 end
 
 return M

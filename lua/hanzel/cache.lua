@@ -1,37 +1,62 @@
 local M = {}
 
----@type WinbarState
-M.state = {
-	content = nil,
-	bufnr = nil,
-	filepath = nil,
-}
+---@class BufferState
+---@field content string
+---@field modified_time number
+---@field filetype string
 
----@param config Config
----@return boolean
-function M.should_refresh(config)
-	local bufnr = vim.api.nvim_get_current_buf()
-	local filepath = vim.fn.expand("%:p")
-	local filetype = vim.bo.filetype
+---@type table<number, BufferState>
+local buffer_cache = {}
 
-	if vim.tbl_contains(config.disabled_filetypes, filetype) then
-		if M.state.content == "" then
-			return false
-		end
-		M.update("")
-		return true
+---@param bufnr number
+---@return BufferState
+function M.get_or_create(bufnr)
+	if not buffer_cache[bufnr] then
+		buffer_cache[bufnr] = {
+			content = "",
+			modified_time = 0,
+			filetype = "",
+		}
 	end
 
-	return M.state.bufnr ~= bufnr or M.state.filepath ~= filepath
+	return buffer_cache[bufnr]
 end
 
----@param content string
-function M.update(content)
-	M.state = {
-		content = content,
-		bufnr = vim.api.nvim_get_current_buf(),
-		filepath = vim.fn.expand("%:p"),
-	}
+---@param bufnr number
+---@param config HanzelConfig
+---@return boolean
+function M.should_refresh(bufnr, config)
+	local state = M.get_or_create(bufnr)
+	local current_ft = vim.bo[bufnr].filetype
+
+	if vim.tbl_contains(config.behavior.disabled_filetypes, current_ft) then
+		return false
+	end
+
+	local modified_time = vim.fn.getftime(vim.api.nvim_buf_get_name(bufnr))
+
+	return state.modified_time ~= modified_time or state.filetype ~= current_ft
 end
+
+---@param bufnr number
+---@param content string
+function M.update(bufnr, content)
+	local state = M.get_or_create(bufnr)
+	state.content = content
+	state.modified_time = vim.fn.getftime(vim.api.nvim_buf_get_name(bufnr))
+	state.filetype = vim.bo[bufnr].filetype
+end
+
+local function setup_autocmds()
+	local group = vim.api.nvim_create_augroup("HanzelCache", { clear = true })
+	vim.api.nvim_create_autocmd("BufDelete", {
+		group = group,
+		callback = function(args)
+			buffer_cache[args.buf] = nil
+		end,
+	})
+end
+
+setup_autocmds()
 
 return M
