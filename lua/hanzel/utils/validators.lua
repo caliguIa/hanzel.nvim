@@ -105,7 +105,7 @@ end
 
 ---@param provided_fields table
 ---@param valid_keys table
----@return  string|nil,   Config
+---@return string|nil, Config
 local function parse_unknown_fields(provided_fields, valid_keys)
 	local provided_keys = vim.tbl_keys(provided_fields)
 	local parsed_data = {}
@@ -152,14 +152,12 @@ function M.parse(user_fields, valid_fields, field_validators)
 	local parsed_data = valid_fields
 	local errors = {}
 
-	-- Filter out unknown fields
 	local unknown_field_error, filtered_user_fields = parse_unknown_fields(user_fields, vim.tbl_keys(valid_fields))
 
 	if unknown_field_error then
 		table.insert(errors, unknown_field_error)
 	end
 
-	-- Parse valid fields
 	for key, _ in pairs(valid_fields) do
 		local user_value = filtered_user_fields[key]
 		if user_value ~= nil then

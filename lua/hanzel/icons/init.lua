@@ -1,17 +1,7 @@
-local M = {}
+local ICONS = require("hanzel.icons.constants")
+local dependencies = require("hanzel.utils.dependencies")
 
-local ICONS = {
-	file = {
-		highlight = "HanzelFileIcon",
-		text_highlight = "HanzelFile",
-		config_key = "file",
-	},
-	directory = {
-		highlight = "HanzelFolderIcon",
-		text_highlight = "HanzelDirectory",
-		config_key = "directory",
-	},
-}
+local M = {}
 
 ---@param name string
 ---@param icon_type string
@@ -22,11 +12,11 @@ function M.get(name, icon_type, config)
 		return ""
 	end
 
-	local ok, mini = pcall(require, "mini.icons")
-	if not ok then
+	if not dependencies.has_mini_icons() then
 		return ""
 	end
 
+	local mini = require("mini.icons")
 	local icon = icon_type == "directory" and mini.get("directory", "default") or mini.get("file", name)
 
 	if not icon then

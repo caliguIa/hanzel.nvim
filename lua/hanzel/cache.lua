@@ -1,5 +1,6 @@
 local M = {}
 
+---@type WinbarState
 M.state = {
 	content = nil,
 	bufnr = nil,
@@ -17,7 +18,7 @@ function M.should_refresh(config)
 		if M.state.content == "" then
 			return false
 		end
-		M.update("", bufnr, filepath)
+		M.update("")
 		return true
 	end
 
@@ -25,12 +26,12 @@ function M.should_refresh(config)
 end
 
 ---@param content string
----@param bufnr number
----@param filepath string
-function M.update(content, bufnr, filepath)
-	M.state.content = content
-	M.state.bufnr = bufnr
-	M.state.filepath = filepath
+function M.update(content)
+	M.state = {
+		content = content,
+		bufnr = vim.api.nvim_get_current_buf(),
+		filepath = vim.fn.expand("%:p"),
+	}
 end
 
 return M

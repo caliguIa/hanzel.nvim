@@ -1,7 +1,5 @@
 local parse_config = require("hanzel.utils.validators").parse
 
-local M = {}
-
 ---@type Config
 local DEFAULT_CONFIG = {
 	icons = {
@@ -46,7 +44,7 @@ local FIELD_VALIDATORS = {
 	},
 	icons = {
 		validator = "table",
-		args = { { "dir", "file" }, { "dir", "file" } },
+		args = { { "directory", "file" }, { "directory", "file" } },
 	},
 	separator = {
 		validator = "type",
@@ -57,6 +55,8 @@ local FIELD_VALIDATORS = {
 		args = {},
 	},
 }
+
+local M = {}
 
 ---@param opts? table
 ---@return Config

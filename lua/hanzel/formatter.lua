@@ -10,19 +10,19 @@ local M = {}
 ---@return string
 function M.format_part(part, is_file, config)
 	local formatted = is_file and config.format_filename(part) or config.format_dirname(part)
-
 	local icon = icons.get(part, is_file and "file" or "directory", config)
 	local highlight = is_file and "HanzelFile" or "HanzelDirectory"
 
-	local result = icon ~= "" and highlights.wrap_text(icon, is_file and "HanzelFileIcon" or "HanzelFolderIcon") or ""
-
-	result = result .. highlights.wrap_text(formatted, highlight)
-
+	local parts = {}
+	if icon ~= "" then
+		table.insert(parts, icon)
+	end
+	table.insert(parts, highlights.wrap_text(formatted, highlight))
 	if not is_file then
-		result = result .. highlights.wrap_text(config.separator, "HanzelSeparator")
+		table.insert(parts, highlights.wrap_text(config.separator, "HanzelSeparator"))
 	end
 
-	return result
+	return table.concat(parts)
 end
 
 ---@param parts string[]
@@ -44,26 +44,15 @@ function M.format_full_path(parts, config)
 	return table.concat(result)
 end
 
+---@param filepath string
 ---@param config Config
 ---@return string
-function M.generate_content(config)
-	local filetype = vim.bo.filetype
-	if not path.is_valid_buffer(filetype, config) then
-		return ""
-	end
+function M.generate_content(filepath, config)
+	local parts = path.get_parts(filepath)
+	local content = config.path_style == "filename" and M.format_filename_only(parts, config)
+		or M.format_full_path(parts, config)
 
-	local file = path.get_current_file()
-	if file == "" then
-		return ""
-	end
-
-	local parts = path.get_parts(file)
-	return " "
-		.. (config.path_style == "filename" and M.format_filename_only(parts, config) or M.format_full_path(
-			parts,
-			config
-		))
-		.. "%*"
+	return " " .. content .. "%*"
 end
 
 return M
