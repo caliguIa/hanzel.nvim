@@ -1,3 +1,5 @@
+local get_config = require("hanzel.config").get
+
 local M = {}
 
 M.groups = {
@@ -22,7 +24,9 @@ local function set_hl(name, definition)
 end
 
 function M.setup()
-	for group, definition in pairs(Config.appearance.highlights) do
+	local config = get_config()
+
+	for group, definition in pairs(config.appearance.highlights) do
 		set_hl(group, definition)
 	end
 end

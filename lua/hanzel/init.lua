@@ -1,23 +1,26 @@
-local Highlights = require("hanzel.highlights")
-local Winbar = require("hanzel.winbar")
-local parse_config = require("hanzel.config").process
+local winbar = require("hanzel.winbar")
+local cache = require("hanzel.cache")
+local config = require("hanzel.config")
 
 local M = {}
 
----@type HanzelConfig
-_G.Config = nil
-
 ---@param opts? HanzelConfig
 function M.setup(opts)
-	_G.Config = parse_config(opts)
-	Highlights.setup()
-	Winbar.setup()
+	local group = vim.api.nvim_create_augroup("Hanzel", { clear = true })
+
+	config.setup(opts)
+
+	require("hanzel.highlights").setup()
+	require("hanzel.icons").setup()
+
+	cache.setup(group)
+	winbar.setup(group)
 end
 
 ---@param bufnr? number
 function M.refresh(bufnr)
 	bufnr = bufnr or vim.api.nvim_get_current_buf()
-	return Winbar.refresh(bufnr)
+	return winbar.refresh(bufnr)
 end
 
 return M

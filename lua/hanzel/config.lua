@@ -1,5 +1,3 @@
-local validators = require("hanzel.utils.validators")
-
 local M = {}
 
 ---@class AppearanceConfig
@@ -22,6 +20,9 @@ local M = {}
 ---@field appearance AppearanceConfig
 ---@field behavior BehaviorConfig
 ---@field icons IconsConfig
+
+---@type HanzelConfig
+M.current = nil
 
 --stylua: ignore
 local DEFAULT_HIGHLIGHTS = {
@@ -84,13 +85,14 @@ local VALIDATORS = {
 
 ---@param opts? table
 ---@return HanzelConfig
-function M.process(opts)
+function M.setup(opts)
 	if not opts then
-		return vim.deepcopy(DEFAULT_CONFIG)
+		M.current = vim.deepcopy(DEFAULT_CONFIG)
+		return M.current
 	end
 
-	local config = vim.deepcopy(DEFAULT_CONFIG)
-	local parsed = validators.parse_nested(opts, config, VALIDATORS)
+	local validators = require("hanzel.utils.validators")
+	local parsed = validators.parse_nested(opts, vim.deepcopy(DEFAULT_CONFIG), VALIDATORS)
 
 	if #parsed.errors > 0 then
 		vim.schedule(function()
@@ -101,7 +103,16 @@ function M.process(opts)
 		end)
 	end
 
-	return parsed.data
+	M.current = parsed.data
+	return M.current
+end
+
+---@return HanzelConfig
+function M.get()
+	if not M.current then
+		error("Hanzel config not initialized. Call require('hanzel').setup() first")
+	end
+	return M.current
 end
 
 return M

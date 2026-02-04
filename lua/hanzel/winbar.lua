@@ -10,16 +10,16 @@ local function update_winbar(bufnr)
 		vim.opt_local.winbar = nil
 		return
 	end
-
 	vim.opt_local.winbar = "%{%v:lua.require'hanzel'.refresh(" .. bufnr .. ")%}"
 end
 
-function M.setup()
-	local group = vim.api.nvim_create_augroup("Hanzel", { clear = true })
-
+function M.setup(group)
 	vim.api.nvim_create_autocmd({ "BufWinEnter", "FileType" }, {
 		group = group,
 		callback = function(args)
+			if vim.g.hanzel_disable then
+				return
+			end
 			update_winbar(args.buf)
 		end,
 	})

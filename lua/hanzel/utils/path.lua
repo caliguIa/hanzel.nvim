@@ -1,3 +1,5 @@
+local get_config = require("hanzel.config").get
+
 local M = {}
 
 ---@class PathParts
@@ -43,13 +45,15 @@ end
 ---@param bufnr number
 ---@return boolean
 function M.is_valid_buffer(bufnr)
+	local config = get_config()
+
 	local filetype = vim.bo[bufnr].filetype
-	if vim.tbl_contains(Config.behavior.disabled_filetypes, filetype) then
+	if vim.tbl_contains(config.behavior.disabled_filetypes, filetype) then
 		return false
 	end
 
 	local buftype = vim.bo[bufnr].buftype
-	if vim.tbl_contains(Config.behavior.disabled_filetypes, buftype) or buftype ~= "" then
+	if vim.tbl_contains(config.behavior.disabled_filetypes, buftype) or buftype ~= "" then
 		return false
 	end
 

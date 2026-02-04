@@ -1,3 +1,4 @@
+local get_config = require("hanzel.config").get
 local path = require("hanzel.utils.path")
 local icons = require("hanzel.icons")
 local highlights = require("hanzel.highlights")
@@ -35,21 +36,25 @@ end
 ---@param type "file"|"directory"
 ---@return FormattedPart
 local function format_part(part, type)
-	local formatter = type == "file" and Config.behavior.format_filename or Config.behavior.format_dirname
+	local config = get_config()
+
+	local formatter = type == "file" and config.behavior.format_filename or config.behavior.format_dirname
 
 	local formatted = formatter(part)
 	local icon = icons.get(part, type)
 
 	return {
 		content = format_with_highlights(formatted, icon, type),
-		separator = type == "directory" and Config.appearance.separator or nil,
+		separator = type == "directory" and config.appearance.separator or nil,
 	}
 end
 
 ---@param parts table<string>
 ---@return string
 local function format_content(parts)
-	if Config.appearance.style == "filename" then
+	local config = get_config()
+
+	if config.appearance.style == "filename" then
 		parts = { parts[#parts] }
 	end
 
